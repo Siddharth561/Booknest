@@ -1,0 +1,99 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75">
+    <div class="col-md-5">
+        <div class="card shadow-lg border-0 login-card">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4 fw-bold text-primary">Welcome Back</h2>
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="mb-3">
+                        <label for="username"
+                            class="form-label text-muted small text-uppercase fw-bold">Username</label>
+                        <input type="text" class="form-control form-control-lg rounded-pill bg-light border-0 px-4"
+                            id="username" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password"
+                            class="form-label text-muted small text-uppercase fw-bold">Password</label>
+                        <input type="password" class="form-control form-control-lg rounded-pill bg-light border-0 px-4"
+                            id="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-3 fw-bold shadow-sm">Sign
+                        In</button>
+                    <div class="text-center mt-3">
+                        <a href="#" class="text-muted small">Forgot Password?</a>
+                    </div>
+                    <hr class="my-4">
+                    <div class="text-center">
+                        <p class="text-muted mb-0">Don't have an account? <a href="/signup/"
+                                class="fw-bold text-primary text-decoration-none">Create Account</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function handleLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        // Helper to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        try {
+            const response = await fetch('/api/login/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ username, password })
+            });
+
+            if (response.ok) {
+                // Check if there is a 'next' parameter in the URL
+                const urlParams = new URLSearchParams(window.location.search);
+                const nextUrl = urlParams.get('next') || '/';
+                window.location.href = nextUrl;
+            } else {
+                alert('Invalid credentials');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Login failed');
+        }
+    }
+
+    // Legacy function removed as we use session now
+    // async function getUserInfo(token) ...
+</script>
+<style>
+    .login-card {
+        background: rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+    }
+
+    .min-vh-75 {
+        min-height: 75vh;
+    }
+</style>
+{% endblock %}

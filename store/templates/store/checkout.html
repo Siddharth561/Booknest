@@ -1,0 +1,350 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-lg-8 mx-auto">
+        <!-- Stepper Header -->
+        <h2 class="fw-bold mb-4 text-center">Checkout</h2>
+        <div class="d-flex justify-content-between mb-5 position-relative">
+            <div class="position-absolute top-50 start-0 w-100 translate-middle-y bg-light"
+                style="height: 4px; z-index: 0;"></div>
+
+            <div class="step-indicator bg-primary text-white rounded-circle d-flex align-items-center justify-content-center position-relative fw-bold shadow-sm"
+                style="width: 40px; height: 40px; z-index: 1;" id="step-1-indicator">1</div>
+            <div class="step-indicator bg-light text-secondary rounded-circle d-flex align-items-center justify-content-center position-relative fw-bold border"
+                style="width: 40px; height: 40px; z-index: 1;" id="step-2-indicator">2</div>
+            <div class="step-indicator bg-light text-secondary rounded-circle d-flex align-items-center justify-content-center position-relative fw-bold border"
+                style="width: 40px; height: 40px; z-index: 1;" id="step-3-indicator">3</div>
+        </div>
+
+        <form id="checkout-form" onsubmit="processPayment(event)">
+
+            <!-- Step 1: Shipping Address -->
+            <div class="card shadow-sm border-0 mb-4 step-section" id="step-1">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-map-marker-alt me-2 text-danger"></i>Shipping Address</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Full Name</label>
+                            <input type="text" class="form-control" id="form-name" required placeholder="John Doe">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Contact Number</label>
+                            <input type="tel" class="form-control" required placeholder="+91 98765 43210"
+                                id="contact-number">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Address Line 1</label>
+                            <input type="text" class="form-control" id="form-address" required
+                                placeholder="123 Main St">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Address Line 2 <span
+                                    class="text-muted fw-normal">(Optional)</span></label>
+                            <input type="text" class="form-control" id="form-address-2"
+                                placeholder="Apartment, studio, or floor">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">City</label>
+                            <input type="text" class="form-control" id="form-city" required placeholder="Mumbai">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">State</label>
+                            <input type="text" class="form-control" id="form-state" required placeholder="Maharashtra">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Zip Code</label>
+                            <input type="text" class="form-control" id="form-zip" required placeholder="400001">
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 p-4 text-end">
+                    <button type="button" class="btn btn-primary px-4 rounded-pill fw-bold" onclick="nextStep(2)">Next:
+                        Payment <i class="fas fa-arrow-right ms-2"></i></button>
+                </div>
+            </div>
+
+            <!-- Step 2: Payment Method -->
+            <div class="card shadow-sm border-0 mb-4 step-section d-none" id="step-2">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-wallet me-2 text-success"></i>Select Payment Method</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <div class="form-check p-3 border rounded mb-2 payment-option selected-option parent-hover">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="card" value="card"
+                                checked>
+                            <label class="form-check-label w-100 fw-bold" for="card">
+                                <i class="fas fa-credit-card me-2 text-primary"></i> Credit / Debit Card
+                            </label>
+                        </div>
+
+                        <div class="form-check p-3 border rounded mb-2 payment-option parent-hover">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="upi" value="upi">
+                            <label class="form-check-label w-100 fw-bold" for="upi">
+                                <i class="fas fa-mobile-alt me-2 text-success"></i> UPI
+                            </label>
+                        </div>
+
+                        <div class="form-check p-3 border rounded mb-2 payment-option parent-hover">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="cod" value="cod">
+                            <label class="form-check-label w-100 fw-bold" for="cod">
+                                <i class="fas fa-money-bill-wave me-2 text-success"></i> Cash on Delivery
+                            </label>
+                        </div>
+                        <!-- Add more if needed like Net Banking -->
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 p-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-pill fw-bold"
+                        onclick="nextStep(1)"><i class="fas fa-arrow-left me-2"></i> Back</button>
+                    <button type="button" class="btn btn-primary px-4 rounded-pill fw-bold" onclick="nextStep(3)">Next:
+                        Review <i class="fas fa-arrow-right ms-2"></i></button>
+                </div>
+            </div>
+
+            <!-- Step 3: Review -->
+            <div class="card shadow-sm border-0 mb-4 step-section d-none" id="step-3">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-check-circle me-2 text-primary"></i>Review Order</h5>
+                </div>
+                <div class="card-body p-4">
+                    <ul class="list-group list-group-flush mb-4" id="order-items">
+                        <!-- JS Loaded -->
+                    </ul>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <span class="fs-4 fw-bold">Total Amount</span>
+                        <span class="fs-3 fw-bold text-primary" id="order-total">₹0.00</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 p-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-pill fw-bold"
+                        onclick="nextStep(2)"><i class="fas fa-arrow-left me-2"></i> Back to Payment</button>
+                    <button type="submit" class="btn btn-success px-5 rounded-pill fw-bold shadow-lg">Place Order <i
+                            class="fas fa-check ms-2"></i></button>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Toast logic same as before -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="liveToast" class="toast align-items-center text-white bg-success border-0" role="alert"
+        aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-message"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const itemsList = document.getElementById('order-items');
+        const totalEl = document.getElementById('order-total');
+
+        if (cart.length === 0) {
+            window.location.href = '/cart';
+            return;
+        }
+
+        let total = 0;
+        itemsList.innerHTML = '';
+        cart.forEach(item => {
+            total += item.price * item.quantity;
+            const li = `
+                <li class="list-group-item d-flex justify-content-between align-items-center py-3 border-bottom-dashed">
+                    <div class="d-flex align-items-center">
+                         <div class="bg-light rounded p-2 me-3 text-center" style="width: 50px;">
+                            <span class="fw-bold text-muted">${item.quantity}x</span>
+                         </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold">${item.title}</h6>
+                            <small class="text-muted">₹${item.price} each</small>
+                        </div>
+                    </div>
+                    <span class="fw-bold">₹${(item.price * item.quantity).toFixed(2)}</span>
+                </li>
+            `;
+            itemsList.innerHTML += li;
+        });
+        totalEl.innerText = '₹' + total.toFixed(2);
+    });
+
+    function nextStep(step) {
+        // Simple validation
+        if (step === 2) {
+            const inputs = document.querySelectorAll('#step-1 input[required]');
+            let valid = true;
+            inputs.forEach(i => {
+                if (!i.value) { valid = false; i.classList.add('is-invalid'); }
+                else i.classList.remove('is-invalid');
+            });
+            if (!valid) return;
+        }
+
+        // Hide all
+        document.querySelectorAll('.step-section').forEach(el => el.classList.add('d-none'));
+        // Show target
+        document.getElementById(`step-${step}`).classList.remove('d-none');
+
+        // Update indicators
+        for (let i = 1; i <= 3; i++) {
+            const ind = document.getElementById(`step-${i}-indicator`);
+            if (i < step) {
+                ind.classList.remove('bg-light', 'text-secondary');
+                ind.classList.add('bg-success', 'text-white');
+                ind.innerHTML = '<i class="fas fa-check"></i>';
+            } else if (i === step) {
+                ind.classList.remove('bg-light', 'text-secondary', 'bg-success');
+                ind.classList.add('bg-primary', 'text-white');
+                ind.innerHTML = i;
+            } else {
+                ind.classList.remove('bg-primary', 'bg-success', 'text-white');
+                ind.classList.add('bg-light', 'text-secondary');
+                ind.innerHTML = i;
+            }
+        }
+    }
+
+    async function processPayment(e) {
+        e.preventDefault();
+        const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+        const btn = e.target.querySelector('button[type="submit"]');
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+        if (cart.length === 0) {
+            alert("Cart is empty!");
+            return;
+        }
+
+        btn.disabled = true;
+        const originalBtnText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+        let success = false;
+
+        const payload = {
+            full_name: document.getElementById('form-name').value,
+            phone_number: document.getElementById('contact-number').value,
+            address_line_1: document.getElementById('form-address').value,
+            address_line_2: document.getElementById('form-address-2').value,
+            city: document.getElementById('form-city').value,
+            state: document.getElementById('form-state').value,
+            pincode: document.getElementById('form-zip').value,
+            is_paid: true,
+            items: cart.map(item => ({
+                book: item.id,
+                quantity: item.quantity
+            }))
+        };
+
+        try {
+            const response = await fetch('/api/orders/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                success = true;
+                const data = await response.json();
+                showToast(`Order placed successfully via ${method.toUpperCase()}!`);
+                localStorage.removeItem('cart');
+                setTimeout(() => window.location.href = `/orders/${data.id}/`, 2000);
+            } else {
+                let errorData;
+                try {
+                    errorData = await response.json();
+                } catch (jsonError) {
+                    errorData = { detail: "An unexpected error occurred. Please try again." };
+                }
+                console.error("Order failed:", errorData);
+                const msg = errorData.error || errorData.detail || "Failed to place order.";
+                showToast(msg);
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            showToast("Network error or server unavailable.");
+        } finally {
+            if (!success) {
+                btn.disabled = false;
+                btn.innerHTML = 'Place Order <i class="fas fa-check ms-2"></i>';
+            }
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function showToast(message) {
+        const toastMessageEl = document.getElementById('toast-message');
+        if (toastMessageEl) {
+            toastMessageEl.innerText = message;
+        } else {
+            alert(message);
+            return;
+        }
+
+        const toastEl = document.getElementById('liveToast');
+        if (typeof bootstrap !== 'undefined' && toastEl) {
+            try {
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            } catch (e) {
+                console.error("Toast error:", e);
+                alert(message);
+            }
+        } else {
+            alert(message);
+        }
+    }
+</script>
+<style>
+    .step-indicator {
+        transition: all 0.3s ease;
+    }
+
+    .payment-option {
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .payment-option:hover {
+        background-color: #f8f9fa;
+        border-color: #dee2e6;
+    }
+
+    .payment-option input:checked+label {
+        color: var(--primary-color);
+    }
+
+    .parent-hover:hover {
+        border-color: var(--primary-color) !important;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+</style>
+{% endblock %}

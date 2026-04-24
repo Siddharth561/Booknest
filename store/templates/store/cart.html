@@ -1,0 +1,167 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h1 class="fw-bold mb-4">Your Shopping Cart <span class="text-primary">🛒</span></h1>
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Cart Items List -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-0">
+                <div id="cart-items" class="p-3">
+                    <!-- Items injected here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="empty-cart-msg" class="text-center py-5 d-none">
+            <div class="mb-3 text-muted display-1"><i class="fas fa-shopping-basket"></i></div>
+            <h3 class="fw-bold text-secondary">Your cart is feeling empty</h3>
+            <p class="mb-4 text-muted">Looks like you haven't added any books yet.</p>
+            <a href="/" class="btn btn-primary rounded-pill px-5 py-2 shadow-sm">Start Shopping</a>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Cart Summary -->
+        <div class="card shadow-sm border-0 position-sticky" style="top: 100px;">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">Order Summary</h5>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal</span>
+                    <span class="fw-bold" id="cart-subtotal">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-4">
+                    <span class="text-muted">Discount</span>
+                    <span class="text-success fw-bold">- ₹0.00</span>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-between mb-4 align-items-center">
+                    <span class="fs-5 fw-bold">Total</span>
+                    <span class="fs-4 fw-bold text-primary" id="cart-total">₹0.00</span>
+                </div>
+
+                <button class="btn btn-primary w-100 py-3 rounded-3 shadow-md fw-bold letter-spacing-1"
+                    onclick="checkout()">
+                    Proceed to Checkout <i class="fas fa-arrow-right ms-2"></i>
+                </button>
+
+                <div class="mt-3 text-center">
+                    <small class="text-muted"><i class="fas fa-lock me-1"></i> Secure Checkout</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function renderCart() {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const container = document.getElementById('cart-items');
+        const emptyMsg = document.getElementById('empty-cart-msg');
+        const summaryCard = document.querySelector('.col-lg-4 .card');
+        const totalEl = document.getElementById('cart-total');
+        const subtotalEl = document.getElementById('cart-subtotal');
+
+        container.innerHTML = '';
+        let total = 0;
+
+        if (cart.length === 0) {
+            container.parentElement.parentElement.classList.add('d-none');
+            summaryCard.parentElement.classList.add('d-none');
+            emptyMsg.classList.remove('d-none');
+            return;
+        }
+
+        container.parentElement.parentElement.classList.remove('d-none');
+        summaryCard.parentElement.classList.remove('d-none');
+        emptyMsg.classList.add('d-none');
+
+        cart.forEach((item, index) => {
+            const itemTotal = item.price * item.quantity;
+            total += itemTotal;
+
+            let imageHtml = '';
+            if (item.image) {
+                imageHtml = `<img src="${item.image}" class="rounded-3 shadow-sm border" style="width: 80px; height: 110px; object-fit: cover;" alt="${item.title}">`;
+            } else {
+                imageHtml = `<div class="rounded-3 bg-light d-flex align-items-center justify-content-center border" style="width: 80px; height: 110px;"><i class="fas fa-book text-muted fa-2x"></i></div>`;
+            }
+
+            const itemHtml = `
+                <div class="d-flex align-items-center mb-4 pb-4 border-bottom last-child-no-border position-relative">
+                    <div class="flex-shrink-0 me-3">
+                        ${imageHtml}
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold mb-1 text-dark">${item.title}</h6>
+                                <p class="text-muted small mb-2">Book ID: ${item.id}</p>
+                                <div class="text-primary fw-bold">₹${item.price}</div>
+                            </div>
+                            <button class="btn btn-link text-danger p-0 text-decoration-none" onclick="removeFromCart(${index})" title="Remove">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="d-flex align-items-center mt-3">
+                            <div class="input-group input-group-sm" style="width: 120px;">
+                                <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, ${item.quantity - 1})"><i class="fas fa-minus"></i></button>
+                                <input type="text" class="form-control text-center border-secondary" value="${item.quantity}" readonly>
+                                <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity(${index}, ${item.quantity + 1})"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += itemHtml;
+        });
+
+        totalEl.innerText = '₹' + total.toFixed(2);
+        subtotalEl.innerText = '₹' + total.toFixed(2);
+
+        // Remove border from last item
+        if (container.lastElementChild) {
+            container.lastElementChild.classList.remove('border-bottom');
+        }
+    }
+
+    function updateQuantity(index, newQty) {
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        if (newQty < 1) return; // Prevent going below 1, user should use remove button
+        cart[index].quantity = parseInt(newQty);
+        localStorage.setItem('cart', JSON.stringify(cart));
+        renderCart();
+        updateCartCount();
+    }
+
+    function removeFromCart(index) {
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        cart.splice(index, 1);
+        localStorage.setItem('cart', JSON.stringify(cart));
+        renderCart();
+        updateCartCount();
+    }
+
+    function checkout() {
+        window.location.href = '/checkout/';
+    }
+
+    document.addEventListener('DOMContentLoaded', renderCart);
+</script>
+<style>
+    .last-child-no-border:last-child {
+        border-bottom: none !important;
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+    }
+</style>
+{% endblock %}

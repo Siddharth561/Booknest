@@ -1,0 +1,158 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card border-0 shadow-lg rounded-4 overflow-hidden" id="receipt-card">
+      <!-- Receipt Header -->
+      <div class="card-header bg-primary text-white text-center py-4 position-relative overflow-hidden">
+        <div class="position-relative z-2">
+          <div class="mb-3">
+            <i class="fas fa-check-circle fa-4x text-white opacity-75"></i>
+          </div>
+          <h2 class="h3 fw-bold mb-1">Order Confirmed!</h2>
+          <p class="mb-0 opacity-75">Thank you for your purchase.</p>
+        </div>
+        <!-- Background Pattern -->
+        <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10"
+          style="background: radial-gradient(circle at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 20%), radial-gradient(circle at 90% 80%, rgba(255,255,255,0.4) 0%, transparent 20%);">
+        </div>
+      </div>
+
+      <div class="card-body p-4 p-md-5">
+        <!-- Order Metadata -->
+        <div class="row text-center mb-4 pb-4 border-bottom border-light">
+          <div class="col-6 border-end">
+            <p class="text-muted small mb-1 text-uppercase fw-bold">Order ID</p>
+            <p class="h5 fw-bold text-dark mb-0">#{{ order.id }}</p>
+          </div>
+          <div class="col-6">
+            <p class="text-muted small mb-1 text-uppercase fw-bold">Date</p>
+            <p class="h5 fw-bold text-dark mb-0">{{ order.created_at|date:"M d, Y" }}</p>
+          </div>
+        </div>
+
+        <!-- Shipping Info -->
+        <div class="mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center">
+            <i class="fas fa-shipping-fast text-primary me-2"></i> Shipping Details
+          </h5>
+          <div class="bg-light p-3 rounded-3">
+            <div class="d-flex align-items-start mb-2">
+              <i class="fas fa-user text-muted mt-1 me-3" style="width: 20px;"></i>
+              <span class="fw-medium">{{ order.user.get_full_name|default:order.user.username }}</span>
+            </div>
+            <div class="d-flex align-items-start mb-2">
+              <i class="fas fa-envelope text-muted mt-1 me-3" style="width: 20px;"></i>
+              <span>{{ order.user.email }}</span>
+            </div>
+            <div class="d-flex align-items-start mb-2">
+              <i class="fas fa-phone text-muted mt-1 me-3" style="width: 20px;"></i>
+              <span>{{ order.phone_number }}</span>
+            </div>
+            <div class="d-flex align-items-start">
+              <i class="fas fa-map-marker-alt text-muted mt-1 me-3" style="width: 20px;"></i>
+              <span>{{ order.address }}, {{ order.city }} - {{ order.pincode }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items List -->
+        <div class="mb-4">
+          <h5 class="fw-bold mb-3 d-flex align-items-center">
+            <i class="fas fa-shopping-bag text-primary me-2"></i> Order Summary
+          </h5>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <tbody class="border-top-0">
+                {% for item in order.items.all %}
+                <tr>
+                  <td style="width: 60px;">
+                    {% if item.book.image %}
+                    <img src="{{ item.book.image.url }}" alt="{{ item.book.title }}" class="rounded-3 border"
+                      style="width: 50px; height: 75px; object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light rounded-3 d-flex align-items-center justify-content-center text-muted"
+                      style="width: 50px; height: 75px;">
+                      <i class="fas fa-book"></i>
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <p class="fw-bold mb-0 text-dark">{{ item.book.title }}</p>
+                    <small class="text-muted">Qty: {{ item.quantity }}</small>
+                  </td>
+                  <td class="text-end fw-bold">₹{{ item.price }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Totals -->
+        <div class="border-top border-2 pt-3">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Subtotal</span>
+            <span class="fw-medium">₹{{ order.total_price }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-3">
+            <span class="text-muted">Shipping</span>
+            <span class="text-success fw-medium">Free</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+            <span class="h5 fw-bold mb-0">Total Paid</span>
+            <span class="h4 fw-bold text-primary mb-0">₹{{ order.total_price }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="card-footer bg-light p-4 border-top-0 text-center">
+        <div class="d-grid gap-2 d-sm-flex justify-content-center">
+          <button onclick="window.print()" class="btn btn-outline-secondary px-4">
+            <i class="fas fa-print me-2"></i> Print Receipt
+          </button>
+          <a href="/" class="btn btn-primary px-4">
+            Continue Shopping <i class="fas fa-arrow-right ms-2"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-4 mb-5 text-muted small">
+      <p>Need help? Contact us at <a href="mailto:support@bookstore.com"
+          class="text-decoration-none">support@bookstore.com</a></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    #receipt-card,
+    #receipt-card * {
+      visibility: visible;
+    }
+
+    #receipt-card {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      box-shadow: none !important;
+      border: 1px solid #ddd !important;
+    }
+
+    .card-footer,
+    .navbar,
+    .footer {
+      display: none !important;
+    }
+  }
+</style>
+{% endblock %}

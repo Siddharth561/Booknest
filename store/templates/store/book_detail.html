@@ -1,0 +1,129 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block title %}{{ book.title }} - Bookstore{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-4">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">Books</a></li>
+            {% if book.category %}
+            <li class="breadcrumb-item"><a href="#" class="text-decoration-none text-muted">{{ book.category.name }}</a>
+            </li>
+            {% elif book.category_name %}
+            <li class="breadcrumb-item"><a href="#" class="text-decoration-none text-muted">{{ book.category_name }}</a>
+            </li>
+            {% endif %}
+            <li class="breadcrumb-item active" aria-current="page">{{ book.title|truncatechars:30 }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-md-5 mb-4 mb-md-0 text-center">
+            <div
+                class="bg-white p-4 rounded-3 shadow-sm border h-100 d-flex align-items-center justify-content-center position-relative">
+                {% if book.is_external %}
+                {% if book.image %}
+                <img src="{{ book.image }}" class="img-fluid rounded shadow-lg"
+                    style="max-height: 500px; object-fit: contain;" alt="{{ book.title }}">
+                {% else %}
+                <div class="text-muted p-5 bg-light rounded card-img-top">
+                    <i class="fas fa-book fa-5x mb-3 opacity-25"></i>
+                    <p>No Image Available</p>
+                </div>
+                {% endif %}
+                {% else %}
+                {% if book.image %}
+                <img src="{{ book.image.url }}" class="img-fluid rounded shadow-lg"
+                    style="max-height: 500px; object-fit: contain;" alt="{{ book.title }}">
+                {% else %}
+                <div class="text-muted p-5 bg-light rounded card-img-top">
+                    <i class="fas fa-book fa-5x mb-3 opacity-25"></i>
+                    <p>No Image Available</p>
+                </div>
+                {% endif %}
+                {% endif %}
+
+                <div class="position-absolute top-0 end-0 p-3">
+                    <button class="btn btn-outline-danger btn-sm rounded-circle shadow-sm"
+                        style="width: 40px; height: 40px;">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-circle shadow-sm mt-2"
+                        style="width: 40px; height: 40px;">
+                        <i class="fas fa-share-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-md-4">
+            <h2 class="fw-bold mb-2">{{ book.title }}</h2>
+            <p class="text-muted mb-3 fs-5">by <a href="#" class="text-primary text-decoration-none fw-bold">{{
+                    book.author }}</a></p>
+
+            <div class="mb-3">
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star text-warning"></i>
+                <i class="fas fa-star-half-alt text-warning"></i>
+                <span class="text-primary ms-2 small hover-underline">4.5 (1,234 ratings)</span>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="mb-4">
+                <h5 class="fw-bold mb-3">About this item</h5>
+                <p class="text-muted" style="line-height: 1.8;">
+                    {{ book.description|safe|linebreaks }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Buy Box -->
+        <div class="col-md-3">
+            <div class="card border border-light shadow-sm rounded-3">
+                <div class="card-body p-4">
+                    <h3 class="fw-bold text-danger mb-2">₹{{ book.price }}</h3>
+                    <p class="text-muted small mb-4">Inclusive of all taxes</p>
+
+                    <div class="mb-3">
+                        <span class="text-success fw-bold"><i class="fas fa-check-circle me-1"></i> In Stock</span>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top text-muted small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Ships from</span>
+                            <span class="text-dark">Bookstore</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Sold by</span>
+                            <span class="text-dark">Bookstore Retail</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-light border-0 py-3 text-center">
+                    <a href="#" class="text-decoration-none small text-muted"><i class="fas fa-lock me-1"></i> Secure
+                        transaction</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateCartCount() {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const count = cart.reduce((acc, item) => acc + item.quantity, 0);
+        const badge = document.getElementById('cart-count');
+        if (badge) badge.innerText = count;
+    }
+
+    // Initialize count on load
+    document.addEventListener('DOMContentLoaded', updateCartCount);
+</script>
+{% endblock %}

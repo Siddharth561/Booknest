@@ -1,0 +1,362 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-wrapper">
+    <div class="container py-5">
+        <div class="row align-items-center min-vh-50">
+            <div class="col-lg-6 py-5 ps-5">
+                <span class="badge bg-primary-subtle text-primary mb-3 px-3 py-2 rounded-pill">#1 Online
+                    Bookstore</span>
+                <h1 class="display-3 fw-bold mb-4 lh-tight">Find Your Next <br> <span class="text-primary">Favorite Book
+                        📚</span></h1>
+                <p class="lead text-secondary mb-5 pe-lg-5">Explore our curated collection of bestsellers, classics, and
+                    new releases. Your journey to a thousand worlds starts here.</p>
+                <div class="d-flex gap-3">
+                    <button class="btn btn-primary btn-lg shadow-lg px-5"
+                        onclick="document.getElementById('book-list').scrollIntoView({behavior: 'smooth'})">
+                        Browse Books
+                    </button>
+                    <button class="btn btn-outline-secondary btn-lg px-4">
+                        New Arrivals
+                    </button>
+                </div>
+            </div>
+            <div class="col-lg-6 position-relative d-none d-lg-block">
+                <!-- Floating Elements Visualization -->
+                <div class="position-relative" style="height: 500px;">
+                    <img src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=800"
+                        class="rounded-4 shadow-premium position-absolute"
+                        style="right: 50px; top: 50px; width: 320px; z-index: 2; transform: rotate(-3deg);"
+                        alt="Book feature">
+                    <img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=800"
+                        class="rounded-4 shadow-lg position-absolute"
+                        style="right: 200px; top: 150px; width: 280px; z-index: 1; transform: rotate(5deg); opacity: 0.9;"
+                        alt="Book secondary">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Categories Section -->
+<div class="container mb-5 pb-4">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <h2 class="fw-bold m-0">Explore Categories</h2>
+        <a href="#" class="text-decoration-none fw-bold text-primary"
+            onclick="loadBooks('/api/books/'); return false;">View All <i class="fas fa-arrow-right ms-1"></i></a>
+    </div>
+    <div class="position-relative">
+        <button
+            class="btn btn-light rounded-circle shadow-lg position-absolute start-0 top-50 translate-middle-y z-3 d-none d-md-flex align-items-center justify-content-center"
+            style="width: 45px; height: 45px; margin-left: -20px;"
+            onclick="document.getElementById('categories-container').scrollBy({left: -300, behavior: 'smooth'})">
+            <i class="fas fa-chevron-left text-primary"></i>
+        </button>
+
+        <div class="d-flex overflow-auto no-scrollbar gap-3 py-3 px-2" id="categories-container"
+            style="scroll-behavior: smooth;">
+            <div class="m-auto text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading categories...</span>
+                </div>
+            </div>
+        </div>
+
+        <button
+            class="btn btn-light rounded-circle shadow-lg position-absolute end-0 top-50 translate-middle-y z-3 d-none d-md-flex align-items-center justify-content-center"
+            style="width: 45px; height: 45px; margin-right: -20px;"
+            onclick="document.getElementById('categories-container').scrollBy({left: 300, behavior: 'smooth'})">
+            <i class="fas fa-chevron-right text-primary"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Featured / Trending Books -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h2 class="fw-bold position-relative d-inline-block">Trending Books 🔥</h2>
+    </div>
+    <div class="col-auto">
+        <div class="btn-group" id="filter-buttons">
+            <button class="btn btn-light active rounded-pill px-4" onclick="filterBooks('all', this)">All</button>
+            <button class="btn btn-light rounded-pill px-4 ms-2" onclick="filterBooks('bestseller', this)">Best
+                Sellers</button>
+            <button class="btn btn-light rounded-pill px-4 ms-2" onclick="filterBooks('new', this)">New</button>
+        </div>
+    </div>
+</div>
+
+<div id="book-list" class="row g-4">
+    <!-- Books will be loaded here via JS -->
+    <div class="col-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        loadBooks('/api/books/');
+        loadCategories();
+
+        // Add Enter key listener for desktop search
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) {
+            searchInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+        }
+
+        // Add Enter key listener for mobile search
+        const mobileSearchInput = document.getElementById('mobile-search-input');
+        if (mobileSearchInput) {
+            mobileSearchInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    performMobileSearch();
+                }
+            });
+        }
+    });
+
+    function loadBooks(url) {
+        const bookList = document.getElementById('book-list');
+        bookList.innerHTML = '<div class="col-12 text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                bookList.innerHTML = '';
+                if (data.length === 0) {
+                    bookList.innerHTML = '<div class="col-12 text-center py-5"><div class="fs-1 text-muted mb-3"><i class="far fa-folder-open"></i></div><p class="text-muted fs-5">No books found matching your criteria.</p></div>';
+                    return;
+                }
+
+                // Show title modification if it's a search
+                const titleEl = document.querySelector('h2');
+                if (url.includes('search')) {
+                    titleEl.innerText = "Search Results 🔍";
+                } else if (titleEl.innerText.includes("Search")) {
+                    titleEl.innerText = "Trending Books 🔥";
+                }
+
+                data.forEach((book, index) => {
+                    const price = parseFloat(book.price).toFixed(2);
+                    let imageHtml = '';
+                    if (book.image) {
+                        const imgSrc = book.image.startsWith('http') ? book.image : book.image;
+                        imageHtml = `<img src="${imgSrc}" class="card-img-top" alt="${book.title}">`;
+                    } else {
+                        imageHtml = `<div class="card-img-top bg-light d-flex align-items-center justify-content-center text-secondary"><i class="fas fa-book fa-3x"></i></div>`;
+                    }
+
+                    const card = `
+                        <div class="col-lg-3 col-md-4 col-sm-6 fade-in" style="animation-delay: ${index * 0.1}s">
+                            <div class="card book-card h-100 position-relative group-hover">
+                                <!-- Wishlist Icon -->
+                                <button class="btn btn-light rounded-circle shadow-sm position-absolute top-0 end-0 m-3 p-2" style="z-index: 10;">
+                                    <i class="far fa-heart text-danger"></i>
+                                </button>
+                                
+                                <a href="/book/${book.id}/" class="text-decoration-none text-dark">
+                                    ${imageHtml}
+                                </a>
+                                
+                                <div class="card-body d-flex flex-column pt-2">
+                                    <div class="mb-2">
+                                        <i class="fas fa-star text-warning small"></i>
+                                        <i class="fas fa-star text-warning small"></i>
+                                        <i class="fas fa-star text-warning small"></i>
+                                        <i class="fas fa-star text-warning small"></i>
+                                        <i class="far fa-star text-warning small"></i>
+                                        <span class="text-muted small ms-1">(4.0)</span>
+                                    </div>
+                                    <a href="/book/${book.id}/" class="text-decoration-none text-dark">
+                                        <h5 class="card-title text-truncate" title="${book.title}">${book.title}</h5>
+                                    </a>
+                                    <p class="card-text text-muted small mb-2">${book.author}</p>
+                                    
+                                    <div class="mt-auto d-flex justify-content-between align-items-end">
+                                        <div>
+                                            <span class="price">₹${price}</span>
+                                        </div>
+                                        <button class="btn btn-primary rounded-circle p-2" onclick="addToCart('${book.id}', '${book.title.replace(/'/g, "\\'")}', ${price}, '${imageHtml.includes("src=") ? imageHtml.match(/src="([^"]+)"/)[1] : ""}')" title="Add to Cart">
+                                            <i class="fas fa-shopping-cart"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    bookList.innerHTML += card;
+                });
+            })
+            .catch(error => {
+                console.error('Error fetching books:', error);
+                document.getElementById('book-list').innerHTML = '<p class="text-center text-danger">Error loading books. Please try refreshing.</p>';
+            });
+    }
+
+    // Global functions from navbar
+    window.performSearch = function () {
+        const query = document.getElementById('search-input').value;
+        const categoryEl = document.getElementById('search-category');
+        const category = categoryEl ? categoryEl.value : '';
+
+        let url = `/api/books/search/?q=${encodeURIComponent(query)}`;
+        if (category) {
+            url += `&category=${encodeURIComponent(category)}`;
+        }
+
+        if (query || category) {
+            loadBooks(url);
+            document.getElementById('book-list').scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    window.performMobileSearch = function () {
+        const query = document.getElementById('mobile-search-input').value;
+        if (query) {
+            loadBooks(`/api/books/search/?q=${encodeURIComponent(query)}`);
+            document.getElementById('book-list').scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    function addToCart(id, title, price, image) {
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        // Ensure ID is treated consistently
+        const existingItem = cart.find(item => item.id == id);
+
+        if (existingItem) {
+            existingItem.quantity += 1;
+        } else {
+            cart.push({ id: id, title: title, price: price, image: image, quantity: 1 });
+        }
+
+        localStorage.setItem('cart', JSON.stringify(cart));
+        updateCartCount();
+
+        // Toast notification simulation
+        const toast = document.createElement('div');
+        toast.className = 'position-fixed bottom-0 end-0 p-3';
+        toast.style.zIndex = '1100';
+        toast.innerHTML = `
+            <div class="toast show align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="fas fa-check-circle me-2"></i> Book added into cart!
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+
+        // Redirect after short delay
+        setTimeout(() => window.location.href = '/cart', 800);
+    }
+
+    // New Filter Functions
+    window.filterCategory = function (category) {
+        // Update Search UI to show selected category
+        const titleEl = document.querySelector('h2');
+        titleEl.innerText = category + " Books";
+
+        // Scroll to books
+        document.getElementById('book-list').scrollIntoView({ behavior: 'smooth' });
+
+        // Load books with category filter
+        loadBooks(`/api/books/search/?category=${encodeURIComponent(category)}`);
+    }
+
+    window.filterBooks = function (type, btn) {
+        // Update active button state
+        const buttons = document.querySelectorAll('#filter-buttons button');
+        buttons.forEach(b => b.classList.remove('active', 'btn-primary'));
+        buttons.forEach(b => b.classList.add('btn-light'));
+
+        btn.classList.remove('btn-light');
+        btn.classList.add('active', 'btn-primary'); // Highlight selected
+
+        let url = '/api/books/';
+        if (type === 'all') {
+            document.querySelector('h2').innerText = "Trending Books 🔥";
+            url = '/api/books/';
+        } else if (type === 'bestseller') {
+            document.querySelector('h2').innerText = "Best Sellers 🏆";
+            // Since we don't have a real 'bestseller' flag, we mock search for popular keywords or just "fiction"
+            url = '/api/books/search/?q=best+seller';
+        } else if (type === 'new') {
+            document.querySelector('h2').innerText = "New Arrivals 🆕";
+            url = '/api/books/search/?q=new+books';
+        }
+
+        loadBooks(url);
+    }
+
+    function loadCategories() {
+        fetch('/api/categories/')
+            .then(response => response.json())
+            .then(categories => {
+                const container = document.getElementById('categories-container');
+                container.innerHTML = '';
+
+                if (categories.length === 0) {
+                    container.innerHTML = '<div class="col-12"><p class="text-muted">No categories found.</p></div>';
+                    return;
+                }
+
+                const icons = [
+                    'fas fa-rocket', 'fas fa-brain', 'fas fa-leaf',
+                    'fas fa-laptop-code', 'fas fa-graduation-cap', 'fas fa-child',
+                    'fas fa-book', 'fas fa-globe'
+                ];
+
+                const colors = [
+                    'text-primary', 'text-secondary', 'text-success',
+                    'text-info', 'text-warning', 'text-danger',
+                    'text-dark', 'text-primary'
+                ];
+
+                categories.forEach((cat, index) => {
+                    // Cycle through icons/colors if more categories than icons
+                    const icon = icons[index % icons.length];
+                    const color = colors[index % colors.length];
+
+                    const card = `
+                        <div class="flex-shrink-0 fade-in" style="width: 160px; animation-delay: ${index * 0.05}s">
+                            <div class="p-4 rounded-4 h-100 bg-white shadow-sm border border-light category-card cursor-pointer hover-lift text-center"
+                                onclick="filterCategory('${cat.name}')">
+                                <div class="fs-1 mb-3 ${color}"><i class="${icon}"></i></div>
+                                <h6 class="fw-bold text-dark text-truncate" title="${cat.name}">${cat.name}</h6>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+            })
+            .catch(error => {
+                console.error('Error loading categories:', error);
+                document.getElementById('categories-container').innerHTML =
+                    '<div class="col-12 text-center text-danger">Failed to load categories.</div>';
+            });
+    }
+</script>
+<style>
+    /* Page specific tweaks if needed */
+    .hover-lift {
+        transition: transform 0.2s;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-5px);
+    }
+</style>
+{% endblock %}

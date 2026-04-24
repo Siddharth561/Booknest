@@ -1,0 +1,261 @@
+{% extends 'store/base.html' %}
+{% load static %}
+
+{% block title %}My Orders - Bookstore{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4 text-center fw-bold">My Orders</h2>
+
+    <div id="loading" class="text-center">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+
+    <div id="orders-container" class="d-none">
+        <div id="orders-list" class="row">
+            <!-- Orders will be injected here -->
+        </div>
+
+        <div id="no-orders" class="text-center py-5 d-none">
+            <div class="mb-4">
+                <i class="fas fa-shopping-basket fa-4x text-muted"></i>
+            </div>
+            <h3 class="text-muted">No orders found</h3>
+            <p class="lead mb-4">Looks like you haven't placed any orders yet.</p>
+            <a href="/" class="btn btn-primary rounded-pill px-5">Start Shopping</a>
+        </div>
+    </div>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal fade" id="orderModal" tabindex="-1" aria-labelledby="orderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="orderModalLabel">Order Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <div class="row mb-4 g-3">
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-uppercase text-secondary small">Customer & Shipping</h6>
+                        <div class="card border-0 shadow-sm p-3 h-100">
+                            <p class="mb-1"><i class="fas fa-user me-2 text-primary"></i> <span
+                                    id="modal-user-name"></span></p>
+                            <p class="mb-1"><i class="fas fa-envelope me-2 text-primary"></i> <span
+                                    id="modal-user-email"></span></p>
+                            <p class="mb-1"><i class="fas fa-phone me-2 text-primary"></i> <span
+                                    id="modal-phone"></span></p>
+                            <hr class="my-2">
+                            <p class="mb-0 text-muted small"><i class="fas fa-map-marker-alt me-2 text-danger"></i>
+                                <span id="modal-address"></span></p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-uppercase text-secondary small">Order Info</h6>
+                        <div class="card border-0 shadow-sm p-3 h-100">
+                            <p class="mb-1"><strong>Order ID:</strong> #<span id="modal-order-id"></span></p>
+                            <p class="mb-1"><strong>Date:</strong> <span id="modal-date"></span></p>
+                            <p class="mb-0"><strong>Status:</strong> <span id="modal-status"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-uppercase text-secondary mb-3 small">Items Ordered</h6>
+                <div class="table-responsive bg-white rounded shadow-sm">
+                    <table class="table mb-0 table-hover align-middle">
+                        <thead class="table-light small text-uppercase">
+                            <tr>
+                                <th scope="col" class="border-0 rounded-start ps-4">Product</th>
+                                <th scope="col" class="text-center border-0">Price</th>
+                                <th scope="col" class="text-center border-0">Qty</th>
+                                <th scope="col" class="text-end border-0 rounded-end pe-4">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-items-body" class="border-top-0">
+                            <!-- Items injected here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-end mt-4">
+                    <h5 class="fw-bold text-dark">Total Amount: <span class="text-primary display-6 fs-4"
+                            id="modal-total-price"></span></h5>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light text-secondary fw-bold rounded-pill px-4"
+                    data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        fetchOrders();
+    });
+
+    async function fetchOrders() {
+        try {
+            const response = await fetch('/api/my-orders/', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch orders');
+            }
+
+            const orders = await response.json();
+            renderOrders(orders);
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('loading').innerHTML = '<p class="text-danger">Error loading orders. Please try again later.</p>';
+        }
+    }
+
+    function renderOrders(orders) {
+        const loadingDiv = document.getElementById('loading');
+        const ordersContainer = document.getElementById('orders-container');
+        const ordersList = document.getElementById('orders-list');
+        const noOrdersDiv = document.getElementById('no-orders');
+
+        loadingDiv.classList.add('d-none');
+        ordersContainer.classList.remove('d-none');
+
+        if (orders.length === 0) {
+            noOrdersDiv.classList.remove('d-none');
+            return;
+        }
+
+        ordersList.innerHTML = '';
+        orders.forEach(order => {
+            const date = new Date(order.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+            const statusBadge = order.is_paid
+                ? '<span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Paid</span>'
+                : '<span class="badge bg-warning bg-opacity-10 text-dark rounded-pill px-3">Pending</span>';
+
+            // Generate preview images
+            let imagesHtml = '';
+            const maxImages = 3;
+            // Handle optional chaining or check if items exist
+            const items = order.items || [];
+
+            items.slice(0, maxImages).forEach(item => {
+                if (item.book_image) {
+                    imagesHtml += `<img src="${item.book_image}" class="rounded-2 border border-light shadow-sm me-1" style="width: 40px; height: 60px; object-fit: cover;" alt="Book">`;
+                }
+            });
+            if (items.length > maxImages) {
+                imagesHtml += `<span class="badge bg-light text-secondary border align-middle me-1 rounded-2" style="height: 60px; width: 40px; display: inline-flex; align-items: center; justify-content: center;">+${items.length - maxImages}</span>`;
+            }
+
+            const itemHTML = `
+                <div class="col-md-6 col-lg-4 mb-4 fade-in">
+                    <div class="card h-100 border-0 shadow-sm hover-elevate overflow-hidden" style="border-radius: 15px;">
+                        <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0 fw-bold text-dark">Order #${order.id}</h6>
+                                <small class="text-muted" style="font-size: 0.8rem;">${date}</small>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="card-body px-4 pt-2">
+                            <h5 class="fw-bold mb-3 text-primary">₹${order.total_amount || order.total_price || '0.00'}</h5>
+                            <div class="d-flex align-items-center mb-2">
+                                ${imagesHtml}
+                            </div>
+                            <p class="text-muted small mb-0">${items.length} item${items.length !== 1 ? 's' : ''}</p>
+                        </div>
+                        <div class="card-footer bg-light border-0 px-4 py-3">
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-white text-primary fw-bold border shadow-sm rounded-pill btn-sm stretched-link" 
+                                    onclick='showOrderDetails(${JSON.stringify(order).replace(/'/g, "&#39;")})'>
+                                    View Details <i class="fas fa-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            ordersList.insertAdjacentHTML('beforeend', itemHTML);
+        });
+    }
+
+    function showOrderDetails(order) {
+        // Populate Modal Fields
+        document.getElementById('orderModalLabel').innerText = `Order #${order.id}`;
+        document.getElementById('modal-order-id').innerText = order.id;
+
+        // Populate User Details from Order (Fallback to N/A)
+        document.getElementById('modal-user-name').innerText = order.full_name || order.user_username || 'N/A';
+        document.getElementById('modal-user-email').innerText = order.user_email || 'N/A';
+        document.getElementById('modal-phone').innerText = order.phone_number || 'N/A';
+
+        // Address Construction
+        const addressParts = [
+            order.address_line_1,
+            order.city,
+            order.state,
+            order.pincode
+        ].filter(part => part && part.trim() !== '');
+
+        document.getElementById('modal-address').innerText = addressParts.length > 0 ? addressParts.join(', ') : 'No shipping address provided';
+
+        document.getElementById('modal-date').innerText = new Date(order.created_at).toLocaleString();
+
+        const statusElem = document.getElementById('modal-status');
+        if (order.is_paid) {
+            statusElem.innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-1"></i> Paid</span>';
+        } else {
+            statusElem.innerHTML = '<span class="text-warning"><i class="fas fa-clock me-1"></i> Pending</span>';
+        }
+
+        const total = order.total_amount || order.total_price || '0.00';
+        document.getElementById('modal-total-price').innerText = '₹' + total;
+
+        // Populate Items
+        const tbody = document.getElementById('modal-items-body');
+        tbody.innerHTML = '';
+
+        const items = order.items || [];
+        items.forEach(item => {
+            const itemTotal = (parseFloat(item.price) * item.quantity).toFixed(2);
+            const imageHtml = item.book_image
+                ? `<img src="${item.book_image}" alt="${item.book_title}" class="rounded-3 shadow-sm" style="width: 50px; height: 75px; object-fit: cover;">`
+                : `<div class="bg-light rounded-3 d-flex align-items-center justify-content-center text-secondary border" style="width: 50px; height: 75px;"><i class="fas fa-book"></i></div>`;
+
+            const row = `
+                <tr>
+                    <td class="align-middle py-3 ps-4">
+                        <div class="d-flex align-items-center">
+                            ${imageHtml}
+                            <div class="ms-3">
+                                <p class="mb-0 fw-bold text-dark text-truncate" style="max-width: 200px;">${item.book_title}</p>
+                                <small class="text-muted">${item.book_author || ''}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="align-middle text-center text-muted">₹${item.price}</td>
+                    <td class="align-middle text-center fw-bold">${item.quantity}</td>
+                    <td class="align-middle text-end fw-bold pe-4 text-primary">₹${itemTotal}</td>
+                </tr>
+            `;
+            tbody.insertAdjacentHTML('beforeend', row);
+        });
+
+        // Show Modal
+        const modal = new bootstrap.Modal(document.getElementById('orderModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}
